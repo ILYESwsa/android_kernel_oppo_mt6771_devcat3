@@ -232,5 +232,5 @@ config BLK_MQ_RDMA
 source block/Kconfig.iosched
 
 #ifdef OPLUS_FEATURE_FG_IO_OPT
-source block/oppo_foreground_io_opt/Kconfig
+#source block/oppo_foreground_io_opt/Kconfig  # dir absent from OSS release
 #endif
