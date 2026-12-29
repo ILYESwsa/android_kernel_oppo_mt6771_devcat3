@@ -1,86 +1,49 @@
-name: Kernel Build (bpf-4.19-swap)
+name: Kernel Build
 
 on:
   push:
-    branches: [bpf-4.19-swap, bpf-backport]
+    branches: [bpf-4.19-swap]
   workflow_dispatch:
-    inputs:
-      defconfigs:
-        description: 'Space-separated defconfigs (empty = both)'
-        required: false
-        default: ''
 
 jobs:
   build:
-    name: ${{ matrix.defconfig }}
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
         defconfig: [oppo_f11_defconfig, oppo6771_defconfig]
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: ccache
-        uses: hendrikmuhs/ccache-action@v1.2
-        with:
-          key: ${{ runner.os }}-${{ matrix.defconfig }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-${{ matrix.defconfig }}-
-          max-size: 3G
+      - uses: actions/checkout@v4
 
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            bc bison build-essential ccache curl flex libelf-dev libssl-dev \
-            zip wget zstd binutils-aarch64-linux-gnu gcc-aarch64-linux-gnu
+          sudo apt-get install -y bc bison build-essential ccache curl flex \
+            libelf-dev libssl-dev zip wget zstd binutils-aarch64-linux-gnu \
+            gcc-aarch64-linux-gnu
 
-      - name: Fetch clang (Neutron Clang)
+      - name: Fetch clang (Neutron)
         run: |
           mkdir -p $HOME/toolchain && cd $HOME/toolchain
-          curl -LO "https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman"
+          curl -LO https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman
           chmod +x antman
           ./antman -S=latest
           ./bin/clang --version | head -1
 
       - name: Configure kernel
         run: |
-          export ARCH=arm64 SUBARCH=arm64
-          export CROSS_COMPILE=aarch64-linux-gnu-
-          export CLANG_TRIPLE=aarch64-linux-gnu-
+          export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- CLANG_TRIPLE=aarch64-linux-gnu-
           make O=out ${{ matrix.defconfig }}
 
       - name: Build kernel
         run: |
-          export ARCH=arm64 SUBARCH=arm64
           export PATH="$HOME/toolchain/bin:/usr/lib/ccache:$PATH"
-          export CROSS_COMPILE=aarch64-linux-gnu-
-          export CLANG_TRIPLE=aarch64-linux-gnu-
-          export KCFLAGS="-Wno-error=unused-function -Wno-error=unused-variable \
--Wno-error=unused-but-set-variable -Wno-error=address-of-packed-member \
--Wno-error=stringop-overflow -Wno-error=implicit-fallthrough \
--Wno-strict-prototypes -Wno-format-security"
+          export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- CLANG_TRIPLE=aarch64-linux-gnu-
+          export KCFLAGS="-Wno-error=unused-function -Wno-error=unused-variable -Wno-error=unused-but-set-variable -Wno-error=address-of-packed-member -Wno-strict-prototypes -Wno-format-security"
           set -o pipefail
-          make -j"$(nproc)" O=out \
-            CC="ccache clang" \
-            CROSS_COMPILE=aarch64-linux-gnu- \
-            CLANG_TRIPLE=aarch64-linux-gnu- \
-            2>&1 | tee build.log | tail -60
-
-      - name: Post-build check
-        if: always()
-        run: |
-          echo "=== errors in build log ==="
-          grep -iE "error:|error " build.log | grep -v "Wno" | head -80 || echo "no errors found"
-          echo "=== boot image ==="
-          ls -la out/arch/arm64/boot/ 2>/dev/null || true
-          echo "=== vermagic ==="
-          for ko in $(find out -name '*.ko' | head -3); do
-            strings "$ko" | grep -m1 vermagic || true
-          done
+          make -j"$(nproc)" O=out CC="ccache clang" CROSS_COMPILE=aarch64-linux-gnu- CLANG_TRIPLE=aarch64-linux-gnu- 2>&1 | tee build.log | tail -60
+          grep -iE "error:" build.log | head -60 || true
+          ls -la out/arch/arm64/boot/ || true
 
       - name: Upload build log
         if: always()
@@ -94,9 +57,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: boot-${{ matrix.defconfig }}
-          path: |
-            out/arch/arm64/boot/Image.gz
-            out/arch/arm64/boot/Image.gz-dtb
-            out/arch/arm64/boot/dts/**/*.dtb
-            out/arch/arm64/boot/dts/**/*.dtbo
+          path: out/arch/arm64/boot/Image.gz-dtb
           if-no-files-found: ignore
