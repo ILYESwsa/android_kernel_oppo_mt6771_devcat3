@@ -36,15 +36,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             bc bison build-essential ccache curl flex libelf-dev libssl-dev \
-            zip wget binutils-aarch64-linux-gnu gcc-aarch64-linux-gnu
+            zip wget zstd binutils-aarch64-linux-gnu gcc-aarch64-linux-gnu
 
-      - name: Fetch clang (AOSP clang-r383902)
+      - name: Fetch clang (Neutron Clang)
         run: |
-          mkdir -p $HOME/toolchain
-          cd $HOME/toolchain
-          wget -q "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/tags/android-10.0.0_r47/clang-r383902.tar.gz" -O clang.tar.gz
-          mkdir clang && tar -xf clang.tar.gz -C clang
-          clang/bin/clang --version | head -1
+          mkdir -p $HOME/toolchain && cd $HOME/toolchain
+          curl -LO "https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman"
+          chmod +x antman
+          ./antman -S=latest
+          ./bin/clang --version | head -1
 
       - name: Configure kernel
         run: |
@@ -56,10 +56,13 @@ jobs:
       - name: Build kernel
         run: |
           export ARCH=arm64 SUBARCH=arm64
-          export PATH="$HOME/toolchain/clang/bin:/usr/lib/ccache:$PATH"
+          export PATH="$HOME/toolchain/bin:/usr/lib/ccache:$PATH"
           export CROSS_COMPILE=aarch64-linux-gnu-
           export CLANG_TRIPLE=aarch64-linux-gnu-
-          export KCFLAGS="-Wno-strict-prototypes -Wno-format-security -Wno-unused-function"
+          export KCFLAGS="-Wno-error=unused-function -Wno-error=unused-variable \
+-Wno-error=unused-but-set-variable -Wno-error=address-of-packed-member \
+-Wno-error=stringop-overflow -Wno-error=implicit-fallthrough \
+-Wno-strict-prototypes -Wno-format-security"
           set -o pipefail
           make -j"$(nproc)" O=out \
             CC="ccache clang" \
