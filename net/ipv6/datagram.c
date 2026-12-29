@@ -21,6 +21,7 @@
 #include <linux/in6.h>
 #include <linux/ipv6.h>
 #include <linux/route.h>
+#include <linux/bpf-cgroup.h>
 #include <linux/slab.h>
 #include <linux/export.h>
 
@@ -165,6 +166,11 @@ int __ip6_datagram_connect(struct sock *sk, struct sockaddr *uaddr,
 
 	if (usin->sin6_family != AF_INET6)
 		return -EAFNOSUPPORT;
+
+	/* 4.17 backport: cgroup inet6 connect hook */
+	err = BPF_CGROUP_RUN_PROG_INET6_CONNECT(sk, uaddr);
+	if (err)
+		return err;
 
 	if (np->sndflow)
 		fl6_flowlabel = usin->sin6_flowinfo & IPV6_FLOWINFO_MASK;

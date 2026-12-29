@@ -530,6 +530,12 @@ int inet_bind(struct socket *sock, struct sockaddr *uaddr, int addr_len)
 	struct sock *sk = sock->sk;
 	int err;
 
+	/* 4.17 backport: BPF prog runs before any checks so that if the prog
+	 * changes context in a wrong way it will be caught. */
+	err = BPF_CGROUP_RUN_PROG_INET4_BIND(sk, uaddr);
+	if (err)
+		return err;
+
 	lock_sock(sk);
 	err = __inet_bind(sk, uaddr, addr_len, false, false);
 	release_sock(sk);

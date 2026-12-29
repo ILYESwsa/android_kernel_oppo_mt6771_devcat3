@@ -15,6 +15,7 @@
 #include <linux/module.h>
 #include <linux/ip.h>
 #include <linux/in.h>
+#include <linux/bpf-cgroup.h>
 #include <net/ip.h>
 #include <net/sock.h>
 #include <net/route.h>
@@ -36,6 +37,11 @@ int __ip4_datagram_connect(struct sock *sk, struct sockaddr *uaddr, int addr_len
 
 	if (usin->sin_family != AF_INET)
 		return -EAFNOSUPPORT;
+
+	/* 4.17 backport: cgroup inet4 connect hook */
+	err = BPF_CGROUP_RUN_PROG_INET4_CONNECT(sk, uaddr);
+	if (err)
+		return err;
 
 	sk_dst_reset(sk);
 

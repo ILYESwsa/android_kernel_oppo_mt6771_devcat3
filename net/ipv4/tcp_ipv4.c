@@ -159,6 +159,11 @@ int tcp_v4_connect(struct sock *sk, struct sockaddr *uaddr, int addr_len)
 	if (addr_len < sizeof(struct sockaddr_in))
 		return -EINVAL;
 
+	/* 4.17 backport: cgroup inet4 connect hook */
+	err = BPF_CGROUP_RUN_PROG_INET4_CONNECT(sk, uaddr);
+	if (err)
+		return err;
+
 	if (usin->sin_family != AF_INET)
 		return -EAFNOSUPPORT;
 

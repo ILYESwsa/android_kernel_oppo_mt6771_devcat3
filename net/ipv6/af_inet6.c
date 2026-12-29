@@ -447,6 +447,11 @@ int inet6_bind(struct socket *sock, struct sockaddr *uaddr, int addr_len)
 	struct sock *sk = sock->sk;
 	int err;
 
+	/* 4.17 backport: cgroup inet6 bind hook */
+	err = BPF_CGROUP_RUN_PROG_INET6_BIND(sk, uaddr);
+	if (err)
+		return err;
+
 	lock_sock(sk);
 	err = __inet6_bind(sk, uaddr, addr_len, false, false);
 	release_sock(sk);
