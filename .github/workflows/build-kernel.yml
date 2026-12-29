@@ -22,6 +22,14 @@ jobs:
             libelf-dev libssl-dev zip wget zstd binutils-aarch64-linux-gnu \
             gcc-aarch64-linux-gnu
 
+      - name: Fetch OPPO vendor modules (sibling vendor/ tree)
+        run: |
+          git clone --depth 1 -b "oppo/mt6771_r_11" \
+            https://github.com/oppo-source/android_kernel_modules_oppo_mt6771.git \
+            "$RUNNER_TEMP/mt6771-modules"
+          ln -s "$RUNNER_TEMP/mt6771-modules/source/vendor" "$GITHUB_WORKSPACE/../vendor"
+          ls "$GITHUB_WORKSPACE/../vendor"
+
       - name: Fetch clang (Neutron)
         run: |
           mkdir -p $HOME/toolchain && cd $HOME/toolchain
