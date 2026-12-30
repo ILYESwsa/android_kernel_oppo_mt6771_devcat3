@@ -1532,6 +1532,7 @@ static const struct file_operations bpf_raw_tp_fops = {
 };
 
 #define BPF_RAW_TRACEPOINT_OPEN_LAST_FIELD raw_tracepoint.prog_fd
+#endif /* raw-tracepoint infra not ported (struct/fops above are dead) */
 
 /* NOTE: BPF_RAW_TRACEPOINT_OPEN is not supported in this backport (4.14
  * tracepoint core lacks bpf_raw_event_map generation; no Android loader
@@ -1591,6 +1592,7 @@ out_free_tp:
 	kfree(raw_tp);
 	return err;
 }
+#endif /* raw-tracepoint infra not ported */
 
 static int bpf_prog_attach_check_attach_type(const struct bpf_prog *prog,
 					     enum bpf_attach_type attach_type)
@@ -1608,7 +1610,6 @@ static int bpf_prog_attach_check_attach_type(const struct bpf_prog *prog,
 
 #define BPF_F_ATTACH_MASK \
 	(BPF_F_ALLOW_OVERRIDE | BPF_F_ALLOW_MULTI)
-#endif /* raw-tracepoint infra not ported */
 
 static int bpf_prog_attach(const union bpf_attr *attr)
 {
