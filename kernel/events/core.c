@@ -5592,6 +5592,17 @@ static int perf_fasync(int fd, struct file *filp, int on)
 	return 0;
 }
 
+/*
+ * Return the perf_event for a file descriptor, or ERR_PTR if the file is
+ * not a perf event file. (4.15 backport, used by BPF task_fd_query)
+ */
+const struct perf_event *perf_get_event(struct file *file)
+{
+	if (file->f_op != &perf_fops)
+		return ERR_PTR(-EINVAL);
+	return file->private_data;
+}
+
 static const struct file_operations perf_fops = {
 	.llseek			= no_llseek,
 	.release		= perf_release,

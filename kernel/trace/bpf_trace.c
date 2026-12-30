@@ -1143,19 +1143,12 @@ int perf_event_query_prog_array(struct perf_event *event, void __user *info)
 	return ret;
 }
 
-extern struct bpf_raw_event_map __start__bpf_raw_tp[];
-extern struct bpf_raw_event_map __stop__bpf_raw_tp[];
-
-struct bpf_raw_event_map *bpf_find_raw_tracepoint(const char *name)
-{
-	struct bpf_raw_event_map *btp = __start__bpf_raw_tp;
-
-	for (; btp < __stop__bpf_raw_tp; btp++) {
-		if (!strcmp(btp->tp->name, name))
-			return btp;
-	}
-	return NULL;
-}
+/* NOTE: 4.19 raw-tracepoint infrastructure (BPF_RAW_TRACEPOINT_OPEN,
+ * __start/__stop__bpf_raw_tp sections, bpf_probe_register/unregister,
+ * bpf_find_raw_tracepoint) is intentionally not ported: 4.14's tracepoint
+ * core lacks the bpf_raw_event_map generation and no Android loader uses
+ * raw tracepoints. Normal TRACEPOINT progs (perf_event_open based) and
+ * trace_call_bpf are fully retained. */
 
 static __always_inline
 void __bpf_trace_run(struct bpf_prog *prog, u64 *args)
@@ -1211,30 +1204,6 @@ BPF_TRACE_DEFN_x(9);
 BPF_TRACE_DEFN_x(10);
 BPF_TRACE_DEFN_x(11);
 BPF_TRACE_DEFN_x(12);
-
-static int __bpf_probe_register(struct bpf_raw_event_map *btp, struct bpf_prog *prog)
-{
-	struct tracepoint *tp = btp->tp;
-
-	/*
-	 * check that program doesn't access arguments beyond what's
-	 * available in this tracepoint
-	 */
-	if (prog->aux->max_ctx_offset > btp->num_args * sizeof(u64))
-		return -EINVAL;
-
-	return tracepoint_probe_register(tp, (void *)btp->bpf_func, prog);
-}
-
-int bpf_probe_register(struct bpf_raw_event_map *btp, struct bpf_prog *prog)
-{
-	return __bpf_probe_register(btp, prog);
-}
-
-int bpf_probe_unregister(struct bpf_raw_event_map *btp, struct bpf_prog *prog)
-{
-	return tracepoint_probe_unregister(btp->tp, (void *)btp->bpf_func, prog);
-}
 
 int bpf_get_perf_event_info(const struct perf_event *event, u32 *prog_id,
 			    u32 *fd_type, const char **buf,

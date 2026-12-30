@@ -1507,6 +1507,7 @@ static int bpf_obj_get(const union bpf_attr *attr)
 				attr->file_flags);
 }
 
+#if 0 /* raw-tracepoint infra not ported (see bpf_raw_tracepoint_open) */
 struct bpf_raw_tracepoint {
 	struct bpf_raw_event_map *btp;
 	struct bpf_prog *prog;
@@ -1532,7 +1533,16 @@ static const struct file_operations bpf_raw_tp_fops = {
 
 #define BPF_RAW_TRACEPOINT_OPEN_LAST_FIELD raw_tracepoint.prog_fd
 
+/* NOTE: BPF_RAW_TRACEPOINT_OPEN is not supported in this backport (4.14
+ * tracepoint core lacks bpf_raw_event_map generation; no Android loader
+ * uses raw tracepoints). */
 static int bpf_raw_tracepoint_open(const union bpf_attr *attr)
+{
+	return -EOPNOTSUPP;
+}
+
+#if 0 /* raw-tracepoint infra not ported */
+static int bpf_raw_tracepoint_open_orig(const union bpf_attr *attr)
 {
 	struct bpf_raw_tracepoint *raw_tp;
 	struct bpf_raw_event_map *btp;
@@ -1598,6 +1608,7 @@ static int bpf_prog_attach_check_attach_type(const struct bpf_prog *prog,
 
 #define BPF_F_ATTACH_MASK \
 	(BPF_F_ALLOW_OVERRIDE | BPF_F_ALLOW_MULTI)
+#endif /* raw-tracepoint infra not ported */
 
 static int bpf_prog_attach(const union bpf_attr *attr)
 {
@@ -2341,16 +2352,7 @@ static int bpf_task_fd_query(const union bpf_attr *attr,
 	if (err)
 		goto out;
 
-	if (file->f_op == &bpf_raw_tp_fops) {
-		struct bpf_raw_tracepoint *raw_tp = file->private_data;
-		struct bpf_raw_event_map *btp = raw_tp->btp;
-
-		err = bpf_task_fd_query_copy(attr, uattr,
-					     raw_tp->prog->aux->id,
-					     BPF_FD_TYPE_RAW_TRACEPOINT,
-					     btp->tp->name, 0, 0);
-		goto put_file;
-	}
+	/* NOTE: raw-tracepoint fd branch removed (not ported) */
 
 	event = perf_get_event(file);
 	if (!IS_ERR(event)) {

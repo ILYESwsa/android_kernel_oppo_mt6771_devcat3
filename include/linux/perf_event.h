@@ -868,6 +868,7 @@ extern void perf_event_itrace_started(struct perf_event *event);
 
 extern int perf_pmu_register(struct pmu *pmu, const char *name, int type);
 extern void perf_pmu_unregister(struct pmu *pmu);
+extern const struct perf_event *perf_get_event(struct file *file);
 
 extern int perf_num_counters(void);
 extern const char *perf_pmu_name(void);
